@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scanasaurus — 3D Scanning &amp; Digital Twins</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="grid-overlay" aria-hidden="true"></div>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a href="index.html" class="logo">
+      <img src="logo.png" alt="Scanasaurus" class="logo-img">
+      <span class="logo-text">SCANA<span class="logo-sub">SAURUS</span></span>
+    </a>
+    <nav class="main-nav">
+      <a href="index.html" class="active">Projects</a>
+      <a href="#about">About</a>
+      <a href="quote.html">Get a quote</a>
+      <a href="admin.html">Admin</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <section class="hero">
+    <div class="hero-inner">
+      <p class="hero-eyebrow">3D Reality Capture / Digital Twin Archive</p>
+      <h1 class="hero-title">We dig up every<br>square foot.</h1>
+      <p class="hero-copy">Browse completed Matterport scans below, or jump straight to a project if you already have its scan code.</p>
+
+      <form class="lookup-form" id="lookup-form" autocomplete="off">
+        <label for="lookup-input" class="lookup-label">Find a project by code</label>
+        <div class="lookup-row">
+          <span class="lookup-prompt">ID&gt;</span>
+          <input type="text" id="lookup-input" name="lookup" placeholder="e.g. ovVhjwB2Vdy" spellcheck="false">
+          <button type="submit" class="btn btn-primary">Open scan</button>
+        </div>
+        <p class="lookup-error" id="lookup-error" hidden>No project matches that code. Showing the full gallery instead.</p>
+      </form>
+    </div>
+  </section>
+
+  <section class="gallery" id="gallery">
+    <div class="gallery-header">
+      <h2>Project gallery</h2>
+      <p class="gallery-count" id="gallery-count">— scans on record</p>
+    </div>
+
+    <div class="project-grid" id="project-grid">
+      <!-- populated by script.js -->
+    </div>
+
+    <p class="empty-state" id="empty-state" hidden>
+      No scans have been added yet. Visit the <a href="admin.html">admin panel</a> to add the first project.
+    </p>
+  </section>
+
+  <section class="viewer-section" id="viewer-section" hidden>
+    <div class="viewer-header">
+      <button class="btn btn-ghost" id="back-to-gallery">&larr; Back to gallery</button>
+      <div class="viewer-meta">
+        <h2 id="viewer-title">Project</h2>
+        <p class="viewer-code" id="viewer-code-display"></p>
+      </div>
+    </div>
+    <div class="viewer-frame">
+      <iframe id="viewer-iframe"
+        width="853" height="480"
+        src=""
+        frameborder="0"
+        allowfullscreen
+        allow="autoplay; fullscreen; web-share; xr-spatial-tracking;"></iframe>
+    </div>
+    <p class="viewer-desc" id="viewer-desc"></p>
+  </section>
+
+  <section class="about" id="about">
+    <div class="about-grid">
+      <div class="about-block">
+        <p class="about-number">001</p>
+        <h3>Capture</h3>
+        <p>On-site scanning with calibrated 3D cameras, producing measurement-accurate point clouds of every room and corridor.</p>
+      </div>
+      <div class="about-block">
+        <p class="about-number">002</p>
+        <h3>Process</h3>
+        <p>Raw data is stitched into a navigable model, checked against floor plans, and cleaned for stray geometry.</p>
+      </div>
+      <div class="about-block">
+        <p class="about-number">003</p>
+        <h3>Deliver</h3>
+        <p>Clients receive a shareable walkthrough link, embeddable on any page, with measurement and floor-plan tools built in.</p>
+      </div>
+    </div>
+    <div class="about-cta">
+      <p>Ready to get your space scanned?</p>
+      <a href="quote.html" class="btn btn-primary">Request a quote</a>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <p>Scanasaurus — 3D scanning &amp; digital twin services.</p>
+  <p class="footer-coords">LAT 39.9612&deg; N &middot; LON 82.9988&deg; W</p>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>

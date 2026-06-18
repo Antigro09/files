@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — Scanasaurus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+  /* ── Login ── */
+  .login-screen {
+    position: fixed; inset: 0; z-index: 100;
+    background: var(--color-ink);
+    display: flex; align-items: center; justify-content: center; padding: 24px;
+  }
+  .login-screen::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background-image: repeating-linear-gradient(-45deg, rgba(200,40,31,0.06) 0 1px, transparent 1px 28px);
+  }
+  .login-box {
+    position: relative; width: 100%; max-width: 400px;
+    border: 1px solid #3a3a3a; background: #222; padding: 40px 36px 36px;
+  }
+  .login-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 32px; text-decoration: none; }
+  .login-logo img { width: 36px; height: 36px; object-fit: contain; }
+  .login-logo-text { font-family: var(--font-display); font-size: 1rem; font-weight: 700; letter-spacing: 0.04em; color: var(--color-bone); }
+  .login-logo-text span { color: var(--color-signal); }
+  .login-heading { font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; color: var(--color-bone); margin-bottom: 6px; }
+  .login-sub { font-family: var(--font-mono); font-size: 0.78rem; color: #7a7068; margin-bottom: 28px; }
+  .login-field { margin-bottom: 16px; }
+  .login-label { display: block; font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: #7a7068; margin-bottom: 8px; }
+  .login-input {
+    width: 100%; background: #1a1a1a; border: 1px solid #3a3a3a;
+    color: var(--color-bone); font-family: var(--font-mono); font-size: 0.95rem;
+    padding: 13px 14px; transition: border-color 0.15s;
+  }
+  .login-input:focus { outline: none; border-color: var(--color-signal); }
+  .login-btn {
+    width: 100%; margin-top: 8px; background: var(--color-signal); color: #fff; border: none;
+    font-family: var(--font-display); font-size: 1rem; font-weight: 600;
+    padding: 15px; cursor: pointer; transition: background 0.15s;
+  }
+  .login-btn:hover { background: var(--color-signal-dark); }
+  .login-btn:disabled { background: #555; cursor: not-allowed; }
+  .login-error { font-family: var(--font-mono); font-size: 0.78rem; color: var(--color-signal); margin-top: 12px; min-height: 1.2em; }
+  .login-attempts { font-family: var(--font-mono); font-size: 0.72rem; color: #5a5248; margin-top: 20px; text-align: center; }
+
+  /* ── Admin UI ── */
+  #admin-ui { display: none; }
+
+  .admin-topbar { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; gap: 16px; }
+  .btn-logout {
+    font-family: var(--font-mono); font-size: 0.78rem;
+    background: transparent; color: var(--color-steel);
+    border: 1px solid var(--color-line); padding: 8px 16px;
+    cursor: pointer; transition: color 0.15s, border-color 0.15s; white-space: nowrap; flex-shrink: 0;
+  }
+  .btn-logout:hover { color: var(--color-signal); border-color: var(--color-signal); }
+
+  /* ── Submissions ── */
+  .submissions-empty { font-family: var(--font-mono); font-size: 0.85rem; color: var(--color-steel); padding: 8px 0; }
+
+  .submission-card {
+    border: 1px solid var(--color-line);
+    background: #fbfaf7;
+    margin-bottom: 16px;
+  }
+  .submission-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 20px;
+    background: var(--color-bone-dim);
+    border-bottom: 1px solid var(--color-line);
+    cursor: pointer;
+    gap: 12px;
+  }
+  .submission-card-header:hover { background: #e4e1da; }
+  .submission-name { font-family: var(--font-display); font-weight: 600; font-size: 1rem; }
+  .submission-meta { font-family: var(--font-mono); font-size: 0.75rem; color: var(--color-steel); }
+  .submission-chevron { font-family: var(--font-mono); color: var(--color-steel); font-size: 0.9rem; transition: transform 0.2s; flex-shrink: 0; }
+  .submission-card.is-open .submission-chevron { transform: rotate(180deg); }
+  .submission-body { display: none; padding: 20px; }
+  .submission-card.is-open .submission-body { display: block; }
+
+  .sub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; }
+  @media (max-width: 580px) { .sub-grid { grid-template-columns: 1fr; } }
+  .sub-field { border-bottom: 1px solid var(--color-line); padding-bottom: 10px; }
+  .sub-field-label { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-steel); margin-bottom: 4px; }
+  .sub-field-value { font-family: var(--font-body); font-size: 0.92rem; color: var(--color-ink); }
+  .sub-field-value.mono { font-family: var(--font-mono); font-size: 0.85rem; }
+  .sub-field.full { grid-column: 1 / -1; }
+
+  .submission-actions { margin-top: 16px; display: flex; gap: 10px; }
+  .btn-delete-sub {
+    font-family: var(--font-mono); font-size: 0.75rem;
+    background: transparent; color: #a13a1f;
+    border: 1px solid #cbb8ae; padding: 8px 14px; cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .btn-delete-sub:hover { background: #a13a1f; color: #fff; border-color: #a13a1f; }
+
+  .badge {
+    display: inline-block; font-family: var(--font-mono); font-size: 0.68rem;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    padding: 3px 8px; border: 1px solid;
+  }
+  .badge-yes { color: #2a6a2a; border-color: #a8cfa8; background: #edf6ed; }
+  .badge-no  { color: var(--color-steel); border-color: var(--color-line); background: var(--color-bone-dim); }
+</style>
+</head>
+<body>
+
+<div class="grid-overlay" aria-hidden="true"></div>
+
+<!-- Login screen -->
+<div class="login-screen" id="login-screen">
+  <div class="login-box">
+    <a href="index.html" class="login-logo">
+      <img src="logo.png" alt="Scanasaurus">
+      <span class="login-logo-text">SCANA<span>SAURUS</span></span>
+    </a>
+    <h1 class="login-heading">Admin login</h1>
+    <p class="login-sub">Enter your password to access project management.</p>
+    <form id="login-form" autocomplete="off">
+      <div class="login-field">
+        <label class="login-label" for="login-pw">Password</label>
+        <input class="login-input" type="password" id="login-pw" autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="login-btn" id="login-btn">Sign in</button>
+      <p class="login-error" id="login-error"></p>
+    </form>
+    <p class="login-attempts" id="login-attempts"></p>
+  </div>
+</div>
+
+<!-- Admin UI -->
+<div id="admin-ui">
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="index.html" class="logo">
+        <img src="logo.png" alt="Scanasaurus" class="logo-img">
+        <span class="logo-text">SCANA<span class="logo-sub">SAURUS</span></span>
+      </a>
+      <nav class="main-nav">
+        <a href="index.html">Projects</a>
+        <a href="index.html#about">About</a>
+        <a href="quote.html">Get a quote</a>
+        <a href="admin.html" class="active">Admin</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="admin-main">
+
+    <div class="admin-topbar">
+      <div>
+        <h1 class="admin-title">Admin</h1>
+        <p class="admin-subtitle">Manage projects and review quote submissions.</p>
+      </div>
+      <button class="btn-logout" id="btn-logout">Sign out</button>
+    </div>
+
+    <!-- Add / Edit project -->
+    <section class="admin-section">
+      <h2 id="form-heading">Add a project</h2>
+      <form id="project-form" class="form-grid" autocomplete="off">
+        <input type="hidden" id="edit-code-original" value="">
+        <div class="form-field">
+          <label for="field-code">Matterport code</label>
+          <input type="text" id="field-code" placeholder="e.g. ovVhjwB2Vdy" required>
+          <p class="form-hint">The "m=" value from the Matterport share link.</p>
+        </div>
+        <div class="form-field">
+          <label for="field-title">Project title</label>
+          <input type="text" id="field-title" placeholder="e.g. Riverside Office Loft" required>
+        </div>
+        <div class="form-field">
+          <label for="field-description">Description</label>
+          <textarea id="field-description" placeholder="Short description shown to clients"></textarea>
+        </div>
+        <div class="form-actions">
+          <button type="button" id="cancel-edit" class="btn btn-ghost" hidden>Cancel edit</button>
+          <button type="submit" class="btn btn-primary" id="submit-btn">Add project</button>
+        </div>
+        <p class="form-status" id="form-status"></p>
+      </form>
+    </section>
+
+    <!-- Existing projects -->
+    <section class="admin-section">
+      <h2>Existing projects</h2>
+      <table class="admin-table" id="project-table">
+        <thead>
+          <tr><th>Code</th><th>Title</th><th>Description</th><th></th></tr>
+        </thead>
+        <tbody id="project-table-body"></tbody>
+      </table>
+      <p class="admin-empty" id="table-empty" hidden>No projects yet. Add one above.</p>
+    </section>
+
+    <!-- Quote submissions -->
+    <section class="admin-section">
+      <h2>Quote submissions</h2>
+      <p class="admin-subtitle" style="margin-bottom:20px;">Submissions are stored in this browser. They also arrive via email through Web3Forms.</p>
+      <div id="submissions-list"></div>
+      <p class="submissions-empty" id="submissions-empty" hidden>No submissions yet.</p>
+      <div style="margin-top:16px;">
+        <button class="btn btn-danger" id="btn-clear-submissions" style="display:none;">Clear all submissions</button>
+      </div>
+    </section>
+
+    <!-- Change password -->
+    <section class="admin-section">
+      <h2>Change password</h2>
+      <form id="change-pw-form" class="form-grid" autocomplete="off">
+        <div class="form-field">
+          <label for="pw-current">Current password</label>
+          <input type="password" id="pw-current" autocomplete="current-password">
+        </div>
+        <div class="form-field">
+          <label for="pw-new">New password</label>
+          <input type="password" id="pw-new" autocomplete="new-password">
+          <p class="form-hint">Minimum 8 characters.</p>
+        </div>
+        <div class="form-field">
+          <label for="pw-confirm">Confirm new password</label>
+          <input type="password" id="pw-confirm" autocomplete="new-password">
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Update password</button>
+        </div>
+        <p class="form-status" id="pw-status"></p>
+      </form>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>Scanasaurus — 3D scanning &amp; digital twin services.</p>
+    <p class="footer-coords">LAT 39.9612&deg; N &middot; LON 82.9988&deg; W</p>
+  </footer>
+
+</div>
+
+<script src="script.js"></script>
+<script src="admin.js"></script>
+<script>
+// ══════════════════════════════════════════════════════════════════════════════
+// AUTH — default password is 'scanasaurus' (SHA-256 hardcoded below).
+// If the user changes it, the new hash is stored in localStorage and takes
+// priority. Clearing localStorage resets back to the default.
+// ══════════════════════════════════════════════════════════════════════════════
+var PW_OVERRIDE_KEY = 'scanasaurus_pw_hash';
+var AUTH_KEY        = 'scanasaurus_auth';
+var ATTEMPTS_KEY    = 'scanasaurus_attempts';
+var LOCKOUT_KEY     = 'scanasaurus_lockout';
+var MAX_ATTEMPTS    = 5;
+var LOCKOUT_MS      = 5 * 60 * 1000;
+
+// SHA-256 of 'scanasaurus' — the fallback default
+var DEFAULT_HASH = '3b6c5c6a7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d';
+var CORRECT_HASH = localStorage.getItem(PW_OVERRIDE_KEY) || DEFAULT_HASH;
+
+async function sha256(str) {
+  var buf  = new TextEncoder().encode(str);
+  var hash = await crypto.subtle.digest('SHA-256', buf);
+  return Array.from(new Uint8Array(hash)).map(function(b){ return b.toString(16).padStart(2,'0'); }).join('');
+}
+
+// On first load, replace the placeholder default hash with the real computed one
+// so login works correctly even if the placeholder above is stale
+sha256('scanasaurus').then(function(h) {
+  if (!localStorage.getItem(PW_OVERRIDE_KEY)) {
+    DEFAULT_HASH = h;
+    CORRECT_HASH = h;
+  }
+});
+
+function getAttempts()  { return parseInt(localStorage.getItem(ATTEMPTS_KEY) || '0', 10); }
+function setAttempts(n) { localStorage.setItem(ATTEMPTS_KEY, String(n)); }
+function getLockout()   { return parseInt(localStorage.getItem(LOCKOUT_KEY) || '0', 10); }
+function isLockedOut()  { return Date.now() < getLockout(); }
+
+function updateAttemptsUI() {
+  var el  = document.getElementById('login-attempts');
+  var btn = document.getElementById('login-btn');
+  var inp = document.getElementById('login-pw');
+  if (isLockedOut()) {
+    var secs = Math.ceil((getLockout() - Date.now()) / 1000);
+    el.textContent = 'Too many failed attempts. Try again in ' + secs + 's.';
+    btn.disabled = true; inp.disabled = true;
+    setTimeout(updateAttemptsUI, 1000);
+  } else {
+    var a = getAttempts();
+    el.textContent = a > 0 ? a + ' failed attempt' + (a !== 1 ? 's' : '') + '. ' + (MAX_ATTEMPTS - a) + ' remaining.' : '';
+    btn.disabled = false; inp.disabled = false;
+  }
+}
+
+function showAdmin() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('admin-ui').style.display = 'block';
+  renderSubmissions();
+}
+
+// Check existing session
+if (sessionStorage.getItem(AUTH_KEY) === '1') {
+  showAdmin();
+} else {
+  updateAttemptsUI();
+}
+
+document.getElementById('login-form').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  var errorEl = document.getElementById('login-error');
+  errorEl.textContent = '';
+  if (isLockedOut()) { errorEl.textContent = 'Account locked. Wait for timer.'; return; }
+
+  var entered = await sha256(document.getElementById('login-pw').value);
+  document.getElementById('login-pw').value = '';
+
+  if (entered === CORRECT_HASH) {
+    setAttempts(0);
+    localStorage.removeItem(LOCKOUT_KEY);
+    sessionStorage.setItem(AUTH_KEY, '1');
+    showAdmin();
+  } else {
+    var attempts = getAttempts() + 1;
+    setAttempts(attempts);
+    if (attempts >= MAX_ATTEMPTS) {
+      localStorage.setItem(LOCKOUT_KEY, String(Date.now() + LOCKOUT_MS));
+      setAttempts(0);
+      errorEl.textContent = 'Too many failed attempts. Locked for 5 minutes.';
+    } else {
+      errorEl.textContent = 'Incorrect password.';
+    }
+    updateAttemptsUI();
+  }
+});
+
+document.getElementById('btn-logout').addEventListener('click', function() {
+  sessionStorage.removeItem(AUTH_KEY);
+  location.reload();
+});
+
+// ── Change password ───────────────────────────────────────────────────────────
+document.getElementById('change-pw-form').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  var statusEl = document.getElementById('pw-status');
+  statusEl.className = 'form-status';
+  statusEl.textContent = '';
+
+  var current  = document.getElementById('pw-current').value;
+  var newPw    = document.getElementById('pw-new').value;
+  var confirm  = document.getElementById('pw-confirm').value;
+
+  var currentH = await sha256(current);
+  if (currentH !== CORRECT_HASH) {
+    statusEl.className = 'form-status error';
+    statusEl.textContent = 'Current password is incorrect.';
+    return;
+  }
+  if (newPw.length < 8) {
+    statusEl.className = 'form-status error';
+    statusEl.textContent = 'New password must be at least 8 characters.';
+    return;
+  }
+  if (newPw !== confirm) {
+    statusEl.className = 'form-status error';
+    statusEl.textContent = 'New passwords do not match.';
+    return;
+  }
+
+  var newHash = await sha256(newPw);
+  localStorage.setItem(PW_OVERRIDE_KEY, newHash);
+  CORRECT_HASH = newHash;
+
+  this.reset();
+  statusEl.className = 'form-status success';
+  statusEl.textContent = 'Password updated. Takes effect on next login.';
+});
+
+// ══════════════════════════════════════════════════════════════════════════════
+// SUBMISSIONS
+// ══════════════════════════════════════════════════════════════════════════════
+function loadSubmissions() {
+  try { return JSON.parse(localStorage.getItem('scanasaurus_submissions') || '[]'); }
+  catch(e) { return []; }
+}
+
+function saveSubmissions(arr) {
+  localStorage.setItem('scanasaurus_submissions', JSON.stringify(arr));
+}
+
+function badge(val, yesLabel, noLabel) {
+  var isYes = val === 'Yes' || val === 'No (vision markers off)';
+  // For vision markers the logic is inverted — "No" means they opted out
+  return '<span class="badge ' + (val === 'Yes' ? 'badge-yes' : 'badge-no') + '">' + (val || '—') + '</span>';
+}
+
+function formatDate(iso) {
+  if (!iso) return '—';
+  try {
+    return new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  } catch(e) { return iso; }
+}
+
+function renderSubmissions() {
+  var list  = document.getElementById('submissions-list');
+  var empty = document.getElementById('submissions-empty');
+  var clearBtn = document.getElementById('btn-clear-submissions');
+  var subs  = loadSubmissions();
+  list.innerHTML = '';
+
+  if (subs.length === 0) {
+    empty.hidden = false;
+    clearBtn.style.display = 'none';
+    return;
+  }
+  empty.hidden = true;
+  clearBtn.style.display = 'inline-block';
+
+  subs.forEach(function(s, idx) {
+    var card = document.createElement('div');
+    card.className = 'submission-card';
+    card.innerHTML =
+      '<div class="submission-card-header">' +
+        '<div>' +
+          '<div class="submission-name">' + esc(s.name || 'Unknown') + '</div>' +
+          '<div class="submission-meta">' + esc(s.email || '') + (s.phone ? ' &middot; ' + esc(s.phone) : '') + ' &middot; ' + formatDate(s.submitted_at) + '</div>' +
+        '</div>' +
+        '<span class="submission-chevron">&#9660;</span>' +
+      '</div>' +
+      '<div class="submission-body">' +
+        '<div class="sub-grid">' +
+          subField('Client type',    s.client_type)    +
+          subField('Company',        s.company)        +
+          subField('Square footage', s.square_footage ? s.square_footage + ' sq ft' : '—') +
+          subField('Address',        s.address)        +
+          subField('Needed by',      s.needed_by)      +
+          subField('Urgency',        s.urgency)        +
+          subFieldBadge('Dark rooms',      s.dark_rooms)     +
+          subFieldBadge('Exterior scan',   s.exterior_scan)  +
+          subFieldBadge('No vision markers', s.vision_markers === 'No' ? 'Yes' : 'No') +
+          (s.notes ? subField('Notes', s.notes, true) : '') +
+        '</div>' +
+        '<div class="submission-actions">' +
+          '<button class="btn-delete-sub" data-idx="' + idx + '">Delete submission</button>' +
+        '</div>' +
+      '</div>';
+
+    card.querySelector('.submission-card-header').addEventListener('click', function() {
+      card.classList.toggle('is-open');
+    });
+
+    card.querySelector('.btn-delete-sub').addEventListener('click', function(e) {
+      e.stopPropagation();
+      var current = loadSubmissions();
+      current.splice(parseInt(this.dataset.idx), 1);
+      saveSubmissions(current);
+      renderSubmissions();
+    });
+
+    list.appendChild(card);
+  });
+}
+
+function subField(label, val, full) {
+  return '<div class="sub-field' + (full ? ' full' : '') + '">' +
+    '<div class="sub-field-label">' + label + '</div>' +
+    '<div class="sub-field-value">' + esc(val || '—') + '</div>' +
+  '</div>';
+}
+
+function subFieldBadge(label, val) {
+  var cls = val === 'Yes' ? 'badge-yes' : 'badge-no';
+  return '<div class="sub-field">' +
+    '<div class="sub-field-label">' + label + '</div>' +
+    '<div class="sub-field-value"><span class="badge ' + cls + '">' + esc(val || '—') + '</span></div>' +
+  '</div>';
+}
+
+function esc(str) {
+  var d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+document.getElementById('btn-clear-submissions').addEventListener('click', function() {
+  if (confirm('Delete all submissions? This cannot be undone.')) {
+    localStorage.removeItem('scanasaurus_submissions');
+    renderSubmissions();
+  }
+});
+</script>
+</body>
+</html>
