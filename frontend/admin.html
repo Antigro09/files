@@ -123,8 +123,12 @@
       <span class="login-logo-text">SCANA<span>SAURUS</span></span>
     </a>
     <h1 class="login-heading">Admin login</h1>
-    <p class="login-sub">Enter your password to access project management.</p>
+    <p class="login-sub">Enter your credentials to access project management.</p>
     <form id="login-form" autocomplete="off">
+      <div class="login-field">
+        <label class="login-label" for="login-username">Username</label>
+        <input class="login-input" type="text" id="login-username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      </div>
       <div class="login-field">
         <label class="login-label" for="login-pw">Password</label>
         <input class="login-input" type="password" id="login-pw" autocomplete="current-password" required>
@@ -205,7 +209,7 @@
     <!-- Quote submissions -->
     <section class="admin-section">
       <h2>Quote submissions</h2>
-      <p class="admin-subtitle" style="margin-bottom:20px;">Submissions are stored in this browser. They also arrive via email through Web3Forms.</p>
+      <p class="admin-subtitle" style="margin-bottom:20px;">Submissions are stored securely in the PostgreSQL database on the server.</p>
       <div id="submissions-list"></div>
       <p class="submissions-empty" id="submissions-empty" hidden>No submissions yet.</p>
       <div style="margin-top:16px;">
@@ -224,7 +228,7 @@
         <div class="form-field">
           <label for="pw-new">New password</label>
           <input type="password" id="pw-new" autocomplete="new-password">
-          <p class="form-hint">Minimum 8 characters.</p>
+          <p class="form-hint">Minimum 12 characters.</p>
         </div>
         <div class="form-field">
           <label for="pw-confirm">Confirm new password</label>
@@ -246,256 +250,7 @@
 
 </div>
 
-<script src="script.js"></script>
+<script src="api.js"></script>
 <script src="admin.js"></script>
-<script>
-// ══════════════════════════════════════════════════════════════════════════════
-// AUTH — default password is 'scanasaurus' (SHA-256 hardcoded below).
-// If the user changes it, the new hash is stored in localStorage and takes
-// priority. Clearing localStorage resets back to the default.
-// ══════════════════════════════════════════════════════════════════════════════
-var PW_OVERRIDE_KEY = 'scanasaurus_pw_hash';
-var AUTH_KEY        = 'scanasaurus_auth';
-var ATTEMPTS_KEY    = 'scanasaurus_attempts';
-var LOCKOUT_KEY     = 'scanasaurus_lockout';
-var MAX_ATTEMPTS    = 5;
-var LOCKOUT_MS      = 5 * 60 * 1000;
-
-// SHA-256 of 'scanasaurus' — the fallback default
-var DEFAULT_HASH = '3b6c5c6a7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d';
-var CORRECT_HASH = localStorage.getItem(PW_OVERRIDE_KEY) || DEFAULT_HASH;
-
-async function sha256(str) {
-  var buf  = new TextEncoder().encode(str);
-  var hash = await crypto.subtle.digest('SHA-256', buf);
-  return Array.from(new Uint8Array(hash)).map(function(b){ return b.toString(16).padStart(2,'0'); }).join('');
-}
-
-// On first load, replace the placeholder default hash with the real computed one
-// so login works correctly even if the placeholder above is stale
-sha256('scanasaurus').then(function(h) {
-  if (!localStorage.getItem(PW_OVERRIDE_KEY)) {
-    DEFAULT_HASH = h;
-    CORRECT_HASH = h;
-  }
-});
-
-function getAttempts()  { return parseInt(localStorage.getItem(ATTEMPTS_KEY) || '0', 10); }
-function setAttempts(n) { localStorage.setItem(ATTEMPTS_KEY, String(n)); }
-function getLockout()   { return parseInt(localStorage.getItem(LOCKOUT_KEY) || '0', 10); }
-function isLockedOut()  { return Date.now() < getLockout(); }
-
-function updateAttemptsUI() {
-  var el  = document.getElementById('login-attempts');
-  var btn = document.getElementById('login-btn');
-  var inp = document.getElementById('login-pw');
-  if (isLockedOut()) {
-    var secs = Math.ceil((getLockout() - Date.now()) / 1000);
-    el.textContent = 'Too many failed attempts. Try again in ' + secs + 's.';
-    btn.disabled = true; inp.disabled = true;
-    setTimeout(updateAttemptsUI, 1000);
-  } else {
-    var a = getAttempts();
-    el.textContent = a > 0 ? a + ' failed attempt' + (a !== 1 ? 's' : '') + '. ' + (MAX_ATTEMPTS - a) + ' remaining.' : '';
-    btn.disabled = false; inp.disabled = false;
-  }
-}
-
-function showAdmin() {
-  document.getElementById('login-screen').style.display = 'none';
-  document.getElementById('admin-ui').style.display = 'block';
-  renderSubmissions();
-}
-
-// Check existing session
-if (sessionStorage.getItem(AUTH_KEY) === '1') {
-  showAdmin();
-} else {
-  updateAttemptsUI();
-}
-
-document.getElementById('login-form').addEventListener('submit', async function(e) {
-  e.preventDefault();
-  var errorEl = document.getElementById('login-error');
-  errorEl.textContent = '';
-  if (isLockedOut()) { errorEl.textContent = 'Account locked. Wait for timer.'; return; }
-
-  var entered = await sha256(document.getElementById('login-pw').value);
-  document.getElementById('login-pw').value = '';
-
-  if (entered === CORRECT_HASH) {
-    setAttempts(0);
-    localStorage.removeItem(LOCKOUT_KEY);
-    sessionStorage.setItem(AUTH_KEY, '1');
-    showAdmin();
-  } else {
-    var attempts = getAttempts() + 1;
-    setAttempts(attempts);
-    if (attempts >= MAX_ATTEMPTS) {
-      localStorage.setItem(LOCKOUT_KEY, String(Date.now() + LOCKOUT_MS));
-      setAttempts(0);
-      errorEl.textContent = 'Too many failed attempts. Locked for 5 minutes.';
-    } else {
-      errorEl.textContent = 'Incorrect password.';
-    }
-    updateAttemptsUI();
-  }
-});
-
-document.getElementById('btn-logout').addEventListener('click', function() {
-  sessionStorage.removeItem(AUTH_KEY);
-  location.reload();
-});
-
-// ── Change password ───────────────────────────────────────────────────────────
-document.getElementById('change-pw-form').addEventListener('submit', async function(e) {
-  e.preventDefault();
-  var statusEl = document.getElementById('pw-status');
-  statusEl.className = 'form-status';
-  statusEl.textContent = '';
-
-  var current  = document.getElementById('pw-current').value;
-  var newPw    = document.getElementById('pw-new').value;
-  var confirm  = document.getElementById('pw-confirm').value;
-
-  var currentH = await sha256(current);
-  if (currentH !== CORRECT_HASH) {
-    statusEl.className = 'form-status error';
-    statusEl.textContent = 'Current password is incorrect.';
-    return;
-  }
-  if (newPw.length < 8) {
-    statusEl.className = 'form-status error';
-    statusEl.textContent = 'New password must be at least 8 characters.';
-    return;
-  }
-  if (newPw !== confirm) {
-    statusEl.className = 'form-status error';
-    statusEl.textContent = 'New passwords do not match.';
-    return;
-  }
-
-  var newHash = await sha256(newPw);
-  localStorage.setItem(PW_OVERRIDE_KEY, newHash);
-  CORRECT_HASH = newHash;
-
-  this.reset();
-  statusEl.className = 'form-status success';
-  statusEl.textContent = 'Password updated. Takes effect on next login.';
-});
-
-// ══════════════════════════════════════════════════════════════════════════════
-// SUBMISSIONS
-// ══════════════════════════════════════════════════════════════════════════════
-function loadSubmissions() {
-  try { return JSON.parse(localStorage.getItem('scanasaurus_submissions') || '[]'); }
-  catch(e) { return []; }
-}
-
-function saveSubmissions(arr) {
-  localStorage.setItem('scanasaurus_submissions', JSON.stringify(arr));
-}
-
-function badge(val, yesLabel, noLabel) {
-  var isYes = val === 'Yes' || val === 'No (vision markers off)';
-  // For vision markers the logic is inverted — "No" means they opted out
-  return '<span class="badge ' + (val === 'Yes' ? 'badge-yes' : 'badge-no') + '">' + (val || '—') + '</span>';
-}
-
-function formatDate(iso) {
-  if (!iso) return '—';
-  try {
-    return new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
-  } catch(e) { return iso; }
-}
-
-function renderSubmissions() {
-  var list  = document.getElementById('submissions-list');
-  var empty = document.getElementById('submissions-empty');
-  var clearBtn = document.getElementById('btn-clear-submissions');
-  var subs  = loadSubmissions();
-  list.innerHTML = '';
-
-  if (subs.length === 0) {
-    empty.hidden = false;
-    clearBtn.style.display = 'none';
-    return;
-  }
-  empty.hidden = true;
-  clearBtn.style.display = 'inline-block';
-
-  subs.forEach(function(s, idx) {
-    var card = document.createElement('div');
-    card.className = 'submission-card';
-    card.innerHTML =
-      '<div class="submission-card-header">' +
-        '<div>' +
-          '<div class="submission-name">' + esc(s.name || 'Unknown') + '</div>' +
-          '<div class="submission-meta">' + esc(s.email || '') + (s.phone ? ' &middot; ' + esc(s.phone) : '') + ' &middot; ' + formatDate(s.submitted_at) + '</div>' +
-        '</div>' +
-        '<span class="submission-chevron">&#9660;</span>' +
-      '</div>' +
-      '<div class="submission-body">' +
-        '<div class="sub-grid">' +
-          subField('Client type',    s.client_type)    +
-          subField('Company',        s.company)        +
-          subField('Square footage', s.square_footage ? s.square_footage + ' sq ft' : '—') +
-          subField('Address',        s.address)        +
-          subField('Needed by',      s.needed_by)      +
-          subField('Urgency',        s.urgency)        +
-          subFieldBadge('Dark rooms',      s.dark_rooms)     +
-          subFieldBadge('Exterior scan',   s.exterior_scan)  +
-          subFieldBadge('No vision markers', s.vision_markers === 'No' ? 'Yes' : 'No') +
-          (s.notes ? subField('Notes', s.notes, true) : '') +
-        '</div>' +
-        '<div class="submission-actions">' +
-          '<button class="btn-delete-sub" data-idx="' + idx + '">Delete submission</button>' +
-        '</div>' +
-      '</div>';
-
-    card.querySelector('.submission-card-header').addEventListener('click', function() {
-      card.classList.toggle('is-open');
-    });
-
-    card.querySelector('.btn-delete-sub').addEventListener('click', function(e) {
-      e.stopPropagation();
-      var current = loadSubmissions();
-      current.splice(parseInt(this.dataset.idx), 1);
-      saveSubmissions(current);
-      renderSubmissions();
-    });
-
-    list.appendChild(card);
-  });
-}
-
-function subField(label, val, full) {
-  return '<div class="sub-field' + (full ? ' full' : '') + '">' +
-    '<div class="sub-field-label">' + label + '</div>' +
-    '<div class="sub-field-value">' + esc(val || '—') + '</div>' +
-  '</div>';
-}
-
-function subFieldBadge(label, val) {
-  var cls = val === 'Yes' ? 'badge-yes' : 'badge-no';
-  return '<div class="sub-field">' +
-    '<div class="sub-field-label">' + label + '</div>' +
-    '<div class="sub-field-value"><span class="badge ' + cls + '">' + esc(val || '—') + '</span></div>' +
-  '</div>';
-}
-
-function esc(str) {
-  var d = document.createElement('div');
-  d.textContent = str;
-  return d.innerHTML;
-}
-
-document.getElementById('btn-clear-submissions').addEventListener('click', function() {
-  if (confirm('Delete all submissions? This cannot be undone.')) {
-    localStorage.removeItem('scanasaurus_submissions');
-    renderSubmissions();
-  }
-});
-</script>
 </body>
 </html>
