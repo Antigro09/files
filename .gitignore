@@ -1,0 +1,23 @@
+# Secrets / environment
+backend/.env
+*.env
+!backend/.env.example
+backend/provision.sql
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+
+# Local TLS certs (mkcert output)
+*.pem
+localhost+*.pem
+
+# OS / editor
+.DS_Store
+Thumbs.db

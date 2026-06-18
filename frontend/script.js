@@ -1,60 +1,37 @@
 /* ============================================================
-   Shared data layer (localStorage acting as a JSON "database")
+   Public gallery + viewer. Projects come from the backend API
+   (GET /api/projects) instead of localStorage.
    ============================================================ */
 
-const STORAGE_KEY = 'datumscan_projects';
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str == null ? '' : str;
+  return div.innerHTML;
+}
 
-const DEFAULT_PROJECTS = [
-  {
-    code: 'ovVhjwB2Vdy',
-    title: 'Riverside Office Loft',
-    description: 'Open-plan office fit-out, third floor, including reception and conference suite.'
-  }
-];
-
-function loadProjects() {
+async function fetchProjects() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_PROJECTS));
-      return DEFAULT_PROJECTS.slice();
-    }
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed;
+    const data = await apiGet('/api/projects');
+    return Array.isArray(data) ? data : [];
   } catch (e) {
     return [];
   }
 }
 
-function saveProjects(projects) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
-}
-
-function findProjectByCode(code) {
-  const normalized = (code || '').trim();
-  if (!normalized) return null;
-  return loadProjects().find(
-    p => p.code.toLowerCase() === normalized.toLowerCase()
-  ) || null;
-}
-
-/* ============================================================
-   Client-side gallery + viewer
-   ============================================================ */
-
 const gridEl = document.getElementById('project-grid');
-const countEl = document.getElementById('gallery-count');
-const emptyEl = document.getElementById('empty-state');
-const gallerySection = document.getElementById('gallery');
-const heroSection = document.querySelector('.hero');
-const viewerSection = document.getElementById('viewer-section');
-const aboutSection = document.getElementById('about');
 
 if (gridEl) {
+  const countEl = document.getElementById('gallery-count');
+  const emptyEl = document.getElementById('empty-state');
+  const gallerySection = document.getElementById('gallery');
+  const heroSection = document.querySelector('.hero');
+  const viewerSection = document.getElementById('viewer-section');
+  const aboutSection = document.getElementById('about');
 
-  function renderGallery() {
-    const projects = loadProjects();
+  let projectsCache = [];
+
+  function renderGallery(projects) {
+    projectsCache = projects;
     gridEl.innerHTML = '';
 
     if (projects.length === 0) {
@@ -88,17 +65,12 @@ if (gridEl) {
     });
   }
 
-  function escapeHtml(str) {
-    const div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML;
-  }
-
   function openViewer(project) {
     document.getElementById('viewer-title').textContent = project.title;
     document.getElementById('viewer-code-display').textContent = `ID> ${project.code}`;
     document.getElementById('viewer-desc').textContent = project.description || '';
-    document.getElementById('viewer-iframe').src = `https://my.matterport.com/show/?m=${encodeURIComponent(project.code)}`;
+    document.getElementById('viewer-iframe').src =
+      `https://my.matterport.com/show/?m=${encodeURIComponent(project.code)}`;
 
     heroSection.hidden = true;
     gallerySection.hidden = true;
@@ -118,15 +90,14 @@ if (gridEl) {
 
   document.getElementById('back-to-gallery').addEventListener('click', closeViewer);
 
-  /* Lookup form */
   const lookupForm = document.getElementById('lookup-form');
   const lookupInput = document.getElementById('lookup-input');
   const lookupError = document.getElementById('lookup-error');
 
   lookupForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    const code = lookupInput.value.trim();
-    const match = findProjectByCode(code);
+    const code = lookupInput.value.trim().toLowerCase();
+    const match = projectsCache.find(p => (p.code || '').toLowerCase() === code);
 
     if (match) {
       lookupError.hidden = true;
@@ -138,5 +109,5 @@ if (gridEl) {
     }
   });
 
-  renderGallery();
+  fetchProjects().then(renderGallery);
 }
